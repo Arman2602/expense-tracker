@@ -1,20 +1,21 @@
+
 import { useEffect, useState } from "react";
 import { categories } from "../../data/categories";
 import { useBudgets } from "../../hooks/useBudget";
 
 const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+    { name: "January", value: 1 },
+    { name: "February", value: 2 },
+    { name: "March", value: 3 },
+    { name: "April", value: 4 },
+    { name: "May", value: 5 },
+    { name: "June", value: 6 },
+    { name: "July", value: 7 },
+    { name: "August", value: 8 },
+    { name: "September", value: 9 },
+    { name: "October", value: 10 },
+    { name: "November", value: 11 },
+    { name: "December", value: 12 },
 ];
 
 const currentYear = new Date().getFullYear();
@@ -33,14 +34,20 @@ const BudgetForm = ({
 }) => {
     const [formData, setFormData] = useState(
         initialData || {
-            categoryId: "",
+            category: "",
             budgetAmount: "",
             month: "",
             year: currentYear,
         }
     );
 
-    const { onClose, editingBudget, updateBudget, stopEditing } = useBudgets();
+    const {
+        onClose,
+        editingBudget,
+        updateBudget,
+        stopEditing,
+        addBudgets
+    } = useBudgets();
 
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState("");
@@ -58,11 +65,12 @@ const BudgetForm = ({
             [name]: "",
         }));
     };
+
     const validateForm = () => {
         const newErrors = {};
 
-        if (!formData.categoryId) {
-            newErrors.categoryId = "Please select a category.";
+        if (!formData.category) {
+            newErrors.category = "Please select a category.";
         }
 
         if (!formData.month) {
@@ -78,36 +86,41 @@ const BudgetForm = ({
 
         return Object.keys(newErrors).length === 0;
     };
-    const handleSubmit = (e) => {
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!validateForm()) return;
 
+        try {
+            setFormError("");
 
-        if (editingBudget) {
-            updateBudget(formData);
-            stopEditing();
-            onClose();
-            return;
-        }
-
-        if (onSubmit) {
-            const result = onSubmit(formData);
-            if (!result.success) {
-                setFormError(result.message);
-                return;
+            if (editingBudget) {
+                await updateBudget(formData);
+                stopEditing();
+            } else {
+                await addBudgets(formData);
             }
 
-            setFormError("");
             onClose();
+        } catch (error) {
+            setFormError(
+                error.response?.data?.message ||
+                "Something went wrong. Please try again."
+            );
         }
     };
 
     useEffect(() => {
         if (editingBudget) {
-            setFormData(editingBudget);
+            setFormData({
+                ...editingBudget,
+                category: editingBudget.category,
+            });
+        } else if (initialData) {
+            setFormData(initialData);
         }
-    }, [editingBudget])
+    }, [editingBudget, initialData]);
 
     return (
         <form
@@ -121,26 +134,28 @@ const BudgetForm = ({
                 </label>
 
                 <select
-                    name="categoryId"
-                    value={formData.categoryId}
+                    name="category"
+                    value={formData.category}
                     onChange={handleChange}
                     className={inputClasses}
                 >
                     <option value="">Select Category</option>
 
-                    {categories.map((category) => (
-                        <option
-                            key={category.id}
-                            value={category.id}
-                        >
-                            {category.name}
-                        </option>
-                    ))}
+                    {categories
+                        .filter((category) => category.type === "expense")
+                        .map((category) => (
+                            <option
+                                key={category.id}
+                                value={category.name}
+                            >
+                                {category.name}
+                            </option>
+                        ))}
                 </select>
 
-                {errors.categoryId && (
+                {errors.category && (
                     <p className="mt-2 text-sm text-red-400">
-                        {errors.categoryId}
+                        {errors.category}
                     </p>
                 )}
             </div>
@@ -159,6 +174,7 @@ const BudgetForm = ({
                     onChange={handleChange}
                     className={inputClasses}
                 />
+
                 {errors.budgetAmount && (
                     <p className="mt-2 text-sm text-red-400">
                         {errors.budgetAmount}
@@ -183,13 +199,14 @@ const BudgetForm = ({
 
                         {months.map((month) => (
                             <option
-                                key={month}
-                                value={month}
+                                key={month.value}
+                                value={month.value}
                             >
-                                {month}
+                                {month.name}
                             </option>
                         ))}
                     </select>
+
                     {errors.month && (
                         <p className="mt-2 text-sm text-red-400">
                             {errors.month}
@@ -220,17 +237,17 @@ const BudgetForm = ({
                 </div>
             </div>
 
-            {/* Footer */}
-            {
-                formError && (
-                    <p className="mt-2 text-sm text-red-400">
-                        {formError}
-                    </p>
-                )
-            }
-            <br />
-            <div className="flex justify-end gap-3 pt-4">
+            {/* Form Error */}
+            {formError && (
+                <p className="mt-2 text-sm text-red-400">
+                    {formError}
+                </p>
+            )}
 
+            <br />
+
+            {/* Footer */}
+            <div className="flex justify-end gap-3 pt-4">
                 <button
                     type="button"
                     onClick={onClose}

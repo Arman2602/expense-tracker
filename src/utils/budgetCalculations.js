@@ -1,16 +1,15 @@
+
 export const calculateBudgetDetails = (
     budget,
     transactions,
     categories
 ) => {
-    const category = getBudgetCategory(
-        budget,
-        categories
-    );
+    const category = getBudgetCategory(budget, categories);
 
     const spent = getBudgetSpent(
         budget,
-        transactions
+        transactions,
+        categories
     );
 
     const remaining = getRemainingBudget(
@@ -33,53 +32,47 @@ export const calculateBudgetDetails = (
 
 export const getBudgetCategory = (budget, categories) => {
     return categories.find(
-        (category) => category.id === Number(budget.categoryId)
+        (category) => category.name === budget.category
     );
 };
 
-export const getRemainingBudget = (
-    budgetAmount,
-    spent
-) => {
-    return budgetAmount - spent;
+export const getRemainingBudget = (budgetAmount, spent) => {
+    return Number(budgetAmount) - spent;
 };
 
-export const getBudgetPercentage = (
-    spent,
-    budgetAmount
-) => {
-    if (budgetAmount === 0) return 0;
+export const getBudgetPercentage = (spent, budgetAmount) => {
+    if (Number(budgetAmount) === 0) return 0;
 
     return Math.round(
-        (spent / budgetAmount) * 100
+        (spent / Number(budgetAmount)) * 100
     );
 };
 
 export const getBudgetSpent = (
     budget,
-    transactions
+    transactions,
+    categories
 ) => {
+    const matchedCategory = getBudgetCategory(budget, categories);
+
+    if (!matchedCategory) return 0;
+
     const filteredTransactions = transactions.filter(
         (transaction) => {
-
             const transactionDate = new Date(transaction.date);
 
-            const transactionMonth =
-                transactionDate.toLocaleString(
-                    "default",
-                    { month: "long" }
-                );
-
-            const transactionYear =
-                transactionDate.getFullYear();
+            const transactionMonth = transactionDate.getUTCMonth() + 1;
+            const transactionYear = transactionDate.getUTCFullYear();
 
             return (
-                transaction.categoryId === Number(budget.categoryId) &&
-                transactionMonth === budget.month &&
-                transactionYear === budget.year
+                transaction.categoryId === matchedCategory.id &&
+                transaction.type === "expense" &&
+                transactionMonth === Number(budget.month) &&
+                transactionYear === Number(budget.year)
             );
         }
     );
+
     return filteredTransactions.reduce(
         (total, transaction) => total + Number(transaction.amount),
         0

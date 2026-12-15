@@ -6,9 +6,11 @@ import { BrowserRouter } from 'react-router-dom'
 import { TransactionProvider } from './context/TransactionContext.jsx'
 import { SearchProvider } from './context/SearchContext.jsx'
 import { BudgetProvider } from './context/BudgetContext.jsx'
+import { AuthProvider } from './context/AuthContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
+  <AuthProvider>
     <SearchProvider>
       <TransactionProvider>
         <BudgetProvider>
@@ -16,5 +18,6 @@ createRoot(document.getElementById('root')).render(
         </BudgetProvider>
       </TransactionProvider>
     </SearchProvider>
+    </AuthProvider>
   </BrowserRouter>,
 )

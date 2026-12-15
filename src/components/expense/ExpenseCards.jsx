@@ -4,6 +4,7 @@ import {
     FileText,
 } from "lucide-react";
 import Tooltip from "../UI/Tooltip";
+import { toast } from "sonner";
 
 import useTransactions from "../../hooks/useTransactions";
 
@@ -16,6 +17,17 @@ const ExpenseCards = ({ transaction, category, onViewNote }) => {
     } = useTransactions();
 
     const isExpense = transaction.type === "expense";
+    const handleDelete = async () => {
+        try {
+            await deleteTransaction(transaction.id);
+            toast.success("Transaction deleted successfully");
+        } catch (error) {
+            toast.error(
+                error.response?.data?.message ||
+                "Failed to delete transaction"
+            );
+        }
+    };
 
     return (
         <div
@@ -117,7 +129,7 @@ const ExpenseCards = ({ transaction, category, onViewNote }) => {
                 </Tooltip>
                 <Tooltip text="Delete Transaction">
                     <button
-                        onClick={() => deleteTransaction(transaction.id)}
+                        onClick={handleDelete}
                         className="
                                 rounded-lg
                                 p-2

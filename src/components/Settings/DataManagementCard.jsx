@@ -1,19 +1,15 @@
+
 import { Database, Download, Upload } from "lucide-react";
 import { exportData, importData } from "../../utils/dataManagement";
-import useTransactions from "../../hooks/useTransactions"
-import { useBudgets } from "../../hooks/useBudget"
+import useTransactions from "../../hooks/useTransactions";
+import { useBudgets } from "../../hooks/useBudget";
 import { useRef } from "react";
 import { toast } from "sonner";
-const DataManagementCard = () => {
-    const {
-        transactions,
-        dispatch: transactionDispatch,
-    } = useTransactions();
+import api from "../../services/api";
 
-    const {
-        budgets,
-        dispatch: budgetDispatch,
-    } = useBudgets();
+const DataManagementCard = () => {
+    const { refreshTransactions } = useTransactions();
+    const { refreshBudgets } = useBudgets();
 
     const fileInputRef = useRef(null);
 
@@ -29,28 +25,81 @@ const DataManagementCard = () => {
         try {
             const { transactions, budgets } = await importData(file);
 
-            if (transactions) {
-                transactionDispatch({
-                    type: "SET_TRANSACTIONS",
-                    payload: transactions,
+            if (!transactions.length && !budgets.length) {
+                throw new Error("Backup contains no data to import.");
+            }
+
+            const tasks = [];
+
+            if (transactions.length > 0) {
+                tasks.push({
+                    name: "Transactions",
+                    run: () =>
+                        api.post("/transactions/import", {
+                            transactions,
+                        }),
                 });
             }
 
-            if (budgets) {
-                budgetDispatch({
-                    type: "SET_BUDGETS",
-                    payload: budgets,
+            if (budgets.length > 0) {
+                tasks.push({
+                    name: "Budgets",
+                    run: () =>
+                        api.post("/budgets/import", {
+                            budgets,
+                        }),
                 });
             }
 
-            toast.success("Data imported successfully.");
+            const results = await Promise.allSettled(
+                tasks.map((task) => task.run())
+            );
+
+            const messages = [];
+
+            for (let i = 0; i < results.length; i++) {
+                const result = results[i];
+                const task = tasks[i];
+
+                if (result.status === "fulfilled") {
+                    if (task.name === "Transactions") {
+                        await refreshTransactions();
+
+                        messages.push(
+                            `${result.value.data.imported} transactions imported, ${result.value.data.skipped} skipped`
+                        );
+                    } else {
+                        await refreshBudgets();
+
+                        messages.push(
+                            `${result.value.data.imported} budgets imported, ${result.value.data.skipped} skipped`
+                        );
+                    }
+                } else {
+                    messages.push(
+                        `${task.name} failed: ${result.reason.response?.data?.message ||
+                        result.reason.message
+                        }`
+                    );
+                }
+            }
+
+            const hasFailure = results.some(
+                (result) => result.status === "rejected"
+            );
+
+            if (hasFailure) {
+                toast.error(messages.join(". "));
+            } else {
+                toast.success(messages.join(". "));
+            }
         } catch (error) {
-            toast.error(error.message);
+            toast.error(error.message || "Failed to import data.");
         } finally {
-            // Allows selecting the same file again
             e.target.value = "";
         }
     };
+
     return (
         <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 sm:p-6">
             {/* Header */}
@@ -85,7 +134,7 @@ const DataManagementCard = () => {
 
                     <button
                         className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white transition-colors hover:bg-indigo-700"
-                        onClick={() => exportData(transactions, budgets)}
+                        onClick={exportData}
                     >
                         <Download size={18} />
                         Export
@@ -113,7 +162,14 @@ const DataManagementCard = () => {
                         <Upload size={18} />
                         Import
                     </button>
-                    <input ref={fileInputRef} type="file" hidden onChange={(e) => handleSelectFile(e)} />
+
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        hidden
+                        onChange={handleSelectFile}
+                    />
                 </div>
             </div>
         </div>

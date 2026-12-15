@@ -1,8 +1,10 @@
+
 import {
     Menu,
     Bell,
     Search,
     X,
+    LogOut,
 } from "lucide-react";
 
 import {
@@ -13,10 +15,13 @@ import {
 import { useState } from "react";
 
 import useSearch from "../../hooks/useSearch";
+import { useAuth } from "../../context/AuthContext";
 
 function Navbar({ setIsSidebarOpen }) {
     const navigate = useNavigate();
     const location = useLocation();
+
+    const { logout, user } = useAuth();
 
     const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -47,6 +52,14 @@ function Navbar({ setIsSidebarOpen }) {
     const closeMobileSearch = () => {
         setIsSearchOpen(false);
     };
+
+    const handleLogout = () => {
+        logout();
+        clearSearch();
+        navigate("/login", { replace: true });
+    };
+
+    const userInitial = user?.name?.charAt(0)?.toUpperCase() || "A";
 
     return (
         <nav
@@ -132,6 +145,7 @@ function Navbar({ setIsSidebarOpen }) {
                     </button>
 
                     <div className="ml-auto flex items-center gap-2 sm:gap-4">
+
                         {/* Desktop Search */}
                         <div className="relative hidden sm:block w-48 md:w-56 lg:w-72">
                             <Search
@@ -170,7 +184,10 @@ function Navbar({ setIsSidebarOpen }) {
                                 >
                                     <X
                                         size={16}
-                                        className="text-slate-400 hover:text-white"
+                                        className="
+                                            text-slate-400
+                                            hover:text-white
+                                        "
                                     />
                                 </button>
                             )}
@@ -188,27 +205,43 @@ function Navbar({ setIsSidebarOpen }) {
                             <Search size={20} />
                         </button>
 
-                        <button
-                            className="
-                                rounded-lg p-2
-                                hover:bg-slate-800
-                            "
-                        >
-                            <Bell size={20} />
-                        </button>
-
+                        {/* Notifications */}
+                        
+                        {/* User Avatar */}
                         <div
+                            title={user?.name || "User"}
                             className="
                                 flex h-9 w-9 shrink-0
                                 items-center justify-center
                                 rounded-xl
                                 bg-green-500
                                 font-bold
+                                text-white
                                 sm:h-10 sm:w-10
                             "
                         >
-                            A
+                            {userInitial}
                         </div>
+
+                        {/* Logout */}
+                        <button
+                            onClick={handleLogout}
+                            title="Logout"
+                            aria-label="Logout"
+                            className="
+                                flex items-center gap-2
+                                rounded-lg p-2
+                                text-slate-400
+                                transition-colors
+                                hover:bg-red-500/10
+                                hover:text-red-400
+                            "
+                        >
+                            <LogOut size={20} />
+                            <span className="hidden md:inline text-sm">
+                                Logout
+                            </span>
+                        </button>
                     </div>
                 </>
             )}

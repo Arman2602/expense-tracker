@@ -2,39 +2,61 @@ import { TriangleAlert } from "lucide-react";
 import useTransactions from "../../hooks/useTransactions";
 import { useBudgets } from "../../hooks/useBudget";
 import { toast } from "sonner";
+import { clearTransactions, clearBudgets } from "../../utils/dataManagement";
 
 
 const DangerZoneCard = () => {
     const { dispatch: transactionDispatch } = useTransactions();
     const { dispatch: budgetDispatch } = useBudgets();
-    const handleClearTransactions = () => {
+    const handleClearTransactions = async () => {
         const confirmed = window.confirm(
             "Are you sure you want to clear all transactions?"
         );
 
         if (!confirmed) return;
 
-        transactionDispatch({
-            type: "CLEAR_TRANSACTIONS",
-        });
+        try {
+            const response = await clearTransactions();
 
-        toast.success("All transactions have been cleared.");
+            transactionDispatch({
+                type: "CLEAR_TRANSACTIONS",
+            });
+
+            toast.success(
+                `${response.deleted} transactions have been cleared.`
+            );
+        } catch (error) {
+            toast.error(
+                error.response?.data?.message ||
+                "Failed to clear transactions."
+            );
+        }
     };
 
-    const handleClearBudgets = () => {
+    const handleClearBudgets = async () => {
         const confirmed = window.confirm(
             "Are you sure you want to clear all budgets?"
         );
 
         if (!confirmed) return;
 
-        budgetDispatch({
-            type: "CLEAR_BUDGETS",
-        });
+        try {
+            const response = await clearBudgets();
 
-        toast.success("All budgets have been cleared.");
+            budgetDispatch({
+                type: "CLEAR_BUDGETS",
+            });
+
+            toast.success(
+                `${response.deleted} budgets have been cleared.`
+            );
+        } catch (error) {
+            toast.error(
+                error.response?.data?.message ||
+                "Failed to clear budgets."
+            );
+        }
     };
-
     const actions = [
         {
             title: "Clear Transactions",

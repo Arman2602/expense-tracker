@@ -1,106 +1,200 @@
-import { createContext, useReducer, useEffect, useState } from "react";
+
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useReducer,
+    useState,
+} from "react";
+
 import { budgetReducer, initialBudgetState } from "../reducers/budgetReducer";
-import { loadData, saveData } from "../utils/localStorage";
+import api from "../services/api";
+import { useAuth } from "./AuthContext";
+
 export const BudgetContext = createContext();
 
+const formatBudget = (budget) => ({
+    ...budget,
+    id: budget._id,
+    budgetAmount: budget.amount,
+});
+
 export function BudgetProvider({ children }) {
-  const [isOpen, setIsopen] = useState(false);
-  const [editingBudget, setEditingBudget] = useState(null);
-  const initialState = {
-    ...initialBudgetState,
-    budgets: loadData("budgets")
-  }
-  const [state, dispatch] = useReducer(
-    budgetReducer,
-    initialState
-  );
+    const { token } = useAuth();
 
-  useEffect(() => {
-    saveData("budgets", state.budgets);
-  }, [state.budgets]);
+    const [isOpen, setIsOpen] = useState(false);
+    const [editingBudget, setEditingBudget] = useState(null);
 
-  const addBudgets = (budgetData) => {
-    const existingBudget = state.budgets.find(
-      (budget) =>
-        budget.categoryId === budgetData.categoryId &&
-        budget.month === budgetData.month &&
-        budget.year === Number(budgetData.year)
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const [state, dispatch] = useReducer(
+        budgetReducer,
+        initialBudgetState
     );
 
-    if (existingBudget) {
-      return {
-        success: false,
-        message:
-          "A budget already exists for this category and month.",
-      };
-    }
 
-    const budget = {
-      id: crypto.randomUUID(),
-      ...budgetData,
-      budgetAmount: Number(budgetData.budgetAmount),
-      year: Number(budgetData.year),
-      createdAt: Date.now(),
-    };
+const refreshBudgets = async () => {
+    const response = await api.get("/budgets");
+
+    const budgets = response.data.budgets.map(formatBudget);
 
     dispatch({
-      type: "ADD_BUDGET",
-      payload: budget,
+        type: "SET_BUDGETS",
+        payload: budgets,
     });
 
-    return {
-      success: true,
+    return budgets;
+};
+
+
+    // Fetch budgets
+    useEffect(() => {
+        let isActive = true;
+
+        const fetchBudgets = async () => {
+            if (!token) {
+                dispatch({ type: "CLEAR_BUDGETS" });
+                setIsLoading(false);
+                setError(null);
+                return;
+            }
+
+            try {
+                setIsLoading(true);
+                setError(null);
+
+                const response = await api.get("/budgets");
+
+                if (isActive) {
+                    const budgets = response.data.budgets.map(formatBudget);
+
+                    dispatch({
+                        type: "SET_BUDGETS",
+                        payload: budgets,
+                    });
+                }
+            } catch (error) {
+                if (isActive) {
+                    setError(
+                        error.response?.data?.message ||
+                        "Failed to fetch budgets"
+                    );
+                }
+            } finally {
+                if (isActive) {
+                    setIsLoading(false);
+                }
+            }
+        };
+
+        fetchBudgets();
+
+        return () => {
+            isActive = false;
+        };
+    }, [token]);
+
+    // Add budget
+    const addBudgets = async (budgetData) => {
+        const payload = {
+            category: budgetData.category,
+            amount: Number(budgetData.budgetAmount),
+            month: Number(budgetData.month),
+            year: Number(budgetData.year),
+        };
+
+        const response = await api.post("/budgets", payload);
+
+        const newBudget = formatBudget(response.data.budget);
+
+        dispatch({
+            type: "ADD_BUDGET",
+            payload: newBudget,
+        });
+
+        return response.data;
     };
-  };
 
-  const openModal = () => {
-    setIsopen(true);
-  };
+    // Update budget
+    const updateBudget = async (updatedBudget) => {
+        const { id } = updatedBudget;
 
-   const onClose = () => setIsopen(false);
+        const payload = {
+            category: updatedBudget.category,
+            amount: Number(updatedBudget.budgetAmount),
+            month: Number(updatedBudget.month),
+            year: Number(updatedBudget.year),
+        };
 
-   const startEditing = (budget) => {
-    openModal();
-    setEditingBudget(budget);
-   }
+        const response = await api.patch(
+            `/budgets/${id}`,
+            payload
+        );
 
-   const stopEditing = () => setEditingBudget(null);
+        const budget = formatBudget(response.data.budget);
 
-   const updateBudget = (updatedBudget) => {
-    const newBudget = {
-      ...updatedBudget,
-      budgetAmount: Number(updatedBudget.budgetAmount)
-    }
-    dispatch({
-      type: "UPDATE_BUDGET",
-      payload: newBudget
-    });
-   }
+        dispatch({
+            type: "UPDATE_BUDGET",
+            payload: budget,
+        });
 
-   const deleteBudget = (id) => {
+        return response.data;
+    };
+
+    // Delete budget
+    const deleteBudget = async (id) => {
+        const response = await api.delete(`/budgets/${id}`);
+
         dispatch({
             type: "DELETE_BUDGET",
-            payload: id
-          });
-   }
+            payload: id,
+        });
 
-  const value = {
-    budgets: state.budgets,
-    addBudgets,
-    dispatch,
-    openModal,
-    onClose, 
-    isOpen,
-    startEditing,
-    stopEditing,
-    editingBudget,
-    updateBudget,
-    deleteBudget,
-    dispatch
-  };
-  return (
-    <BudgetContext.Provider value={value}>
-      {children}
-    </BudgetContext.Provider>
-  );
+        return response.data;
+    };
+
+    const openModal = () => setIsOpen(true);
+    const onClose = () => setIsOpen(false);
+
+    const startEditing = (budget) => {
+        openModal();
+        setEditingBudget(budget);
+    };
+
+    const stopEditing = () => {
+        setEditingBudget(null);
+    };
+
+    const value = {
+        budgets: state.budgets,
+
+        addBudgets,
+        updateBudget,
+        deleteBudget,
+
+        openModal,
+        onClose,
+        isOpen,
+
+        startEditing,
+        stopEditing,
+        editingBudget,
+
+        isLoading,
+        error,
+
+        dispatch,
+        refreshBudgets
+    };
+
+    return (
+        <BudgetContext.Provider value={value}>
+            {children}
+        </BudgetContext.Provider>
+    );
 }
+
+export const useBudgets = () => useContext(BudgetContext);
+
+export default BudgetContext;

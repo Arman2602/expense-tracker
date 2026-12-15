@@ -37,7 +37,19 @@ const TransactionForm = () => {
 
   useEffect(() => {
     if (editingTransaction) {
-      setFormData(editingTransaction);
+      setFormData({
+        ...editingTransaction,
+        title: editingTransaction.description || "",
+        categoryId: String(editingTransaction.categoryId || ""),
+        note: "",
+        date: editingTransaction.date
+          ? new Date(editingTransaction.date)
+            .toISOString()
+            .slice(0, 10)
+          : "",
+      });
+    } else {
+      setFormData(initialFormData);
     }
   }, [editingTransaction]);
 
@@ -87,38 +99,54 @@ const TransactionForm = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) return;
 
+    const selectedCategory = categories.find(
+      (category) => category.id === Number(formData.categoryId)
+    );
+
+    if (!selectedCategory) {
+      toast.error("Please select a valid category");
+      return;
+    }
+
     const transactionData = {
-      ...formData,
       amount: Number(formData.amount),
-      categoryId: Number(formData.categoryId),
+      category: selectedCategory.name,
+      type: formData.type,
+      description: formData.title.trim(),
+      date: formData.date,
     };
+
     const isEditing = Boolean(editingTransaction);
-    if (isEditing) {
-      updateTransaction(transactionData);
-      stopEditing();
-    }
-    else {
-      addTransaction({
-        ...transactionData,
-        id: Date.now(),
-        createdAt: new Date().toISOString(),
-      });
-    }
 
-    setFormData(initialFormData);
-    setErrors({});
+    try {
+      if (isEditing) {
+        await updateTransaction({
+          ...transactionData,
+          id: editingTransaction.id,
+        });
 
-    closeTransactionModal();
+        toast.success("Transaction updated successfully");
+        stopEditing();
+      } else {
+        await addTransaction(transactionData);
 
-    if (isEditing) {
-      toast.success("Transaction updated successfully");
-    } else {
-      toast.success("Transaction added successfully");
+        toast.success("Transaction added successfully");
+      }
+
+      setFormData(initialFormData);
+      setErrors({});
+      closeTransactionModal();
+
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+        "Failed to save transaction"
+      );
     }
   };
 
