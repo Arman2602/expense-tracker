@@ -7,6 +7,7 @@ import transactionRouter from "./routes/transactionRoutes.js";
 import budgetRouter from "./routes/budgetRoutes.js";
 import authLimiter from "./middleware/rateLimitMiddleware.js";
 import helemet from "helmet";
+import "dotenv/config"
 
 const app = express();
 app.use(helemet());
