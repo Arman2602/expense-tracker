@@ -1,164 +1,170 @@
 # Expense Tracker
 
-A modern and responsive expense tracking application built with React. This project helps users manage their income, expenses, and monthly budgets while providing clear insights into their spending habits through interactive reports and visualizations.
+A full-stack expense management application built using the MERN stack. It allows users to manage transactions, set monthly budgets, monitor expenses, and view financial reports through a responsive web interface.
 
-The project was built to strengthen my understanding of React by focusing on state management, reusable components, and clean project architecture.
-
----
-
-## 👨‍💻 Author
-
-**Arman Ansari**
-
-- GitHub: https://github.com/Arman2602
-- LinkedIn: https://www.linkedin.com/in/arman-ansari-3a2934305/
+**Live Demo:** https://expense-tracker-bice-xi.vercel.app/
 
 ## Features
 
-- Dashboard with financial overview and key statistics
-- Add, edit, and delete income & expense transactions
-- Budget management with spending progress
-- Monthly reports and spending insights
-- Category-wise expense breakdown
-- Search, filter, sort, and paginate transactions
-- Data backup and restore (Export/Import JSON)
-- Fully responsive user interface
-- Persistent data using Local Storage
+### Authentication
+- User registration and login.
+- JWT-based authentication.
+- Password hashing using bcrypt.
+- Protected API routes.
 
----
+### Transaction Management
+- Create, view, update, and delete transactions.
+- Categorize income and expenses.
+- Search and filter transactions.
+- Pagination support.
+
+### Budget Management
+- Create and manage monthly budgets.
+- Track spending against category budgets.
+- View remaining budget and spending percentages.
+
+### Dashboard and Reports
+- Financial overview and expense summaries.
+- Income and expense tracking.
+- Visual reports for monitoring financial activity.
+
+### Data Management
+- Export transactions and budgets as JSON.
+- Import previously exported data.
+- Clear transaction and budget data.
+
+### Additional Implementation
+- Input validation using Zod.
+- Centralized error handling.
+- API rate limiting.
+- Helmet security middleware.
+- User-specific data access and authorization.
 
 ## Tech Stack
 
-- React
-- Vite
-- Tailwind CSS
-- React Router
-- Context API
-- useReducer
-- Recharts
-- Lucide React
-- Sonner
-
----
+| Category | Technologies |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS |
+| Routing | React Router |
+| State Management | Context API, useReducer |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Validation | Zod |
+| HTTP Client | Axios |
+| Deployment | Vercel, Render |
+| Database Hosting | MongoDB Atlas |
 
 ## Project Structure
 
+```text
+expense-tracker/
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   └── app.js
+│   └── package.json
+│
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── hooks/
+│   ├── pages/
+│   ├── reducers/
+│   └── services/
+│
+├── public/
+├── package.json
+└── README.md
 ```
-src/
-├── components/
-├── context/
-├── reducers/
-├── hooks/
-├── utils/
-├── pages/
-├── routes/
-└── data/
-```
-
-The project follows a modular structure where UI components, business logic, hooks, reducers, and utility functions are kept separate to improve readability and maintainability.
-
----
-
-## 📸 Screenshots
-
-<p align="center">
-  <img src="./screenshots/dashboard.PNG" width="48%" alt="Dashboard"/>
-  <img src="./screenshots/expense.PNG" width="48%" alt="Expenses"/>
-</p>
-
-<p align="center">
-  <img src="./screenshots/add_transaction.PNG" width="48%" alt="Add Transaction"/>
-  <img src="./screenshots/add_budget.PNG" width="48%" alt="Add Budget"/>
-</p>
-
-<p align="center">
-  <img src="./screenshots/budgets.PNG" width="48%" alt="Budgets"/>
-  <img src="./screenshots/reports.PNG" width="48%" alt="Reports"/>
-</p>
-
-<p align="center">
-  <img src="./screenshots/spending_trends.PNG" width="48%" alt="Spending Trends"/>
-  <img src="./screenshots/monthly_spendings.PNG" width="48%" alt="Monthly Spending"/>
-</p>
-
-<p align="center">
-  <img src="./screenshots/expense_distribution.PNG" width="48%" alt="Expense Distribution"/>
-  <img src="./screenshots/spendings.PNG" width="48%" alt="Spending by Category"/>
-</p>
-
-<p align="center">
-  <img src="./screenshots/financial_insights.PNG" width="48%" alt="Financial Insights"/>
-  <img src="./screenshots/settings.PNG" width="48%" alt="Settings"/>
-</p>
-
----
-
-## 🌐 Live Demo
-
-Experience the application live:
-
-**🔗 Live Application:** https://expense-tracker-bice-xi.vercel.app/
-
-> **Note:** This project currently stores data locally in your browser using Local Storage. Your data will remain available on the same browser unless you clear your browser storage.
-
 
 ## Getting Started
 
-Clone the repository
+### Prerequisites
+
+- Node.js and npm
+- MongoDB Atlas account or local MongoDB instance
+- Git
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Arman2602/expense-tracker.git
-```
-
-Navigate to the project
-
-```bash
 cd expense-tracker
 ```
 
-Install dependencies
+### 2. Install frontend dependencies
 
 ```bash
 npm install
 ```
 
-Start the development server
+### 3. Configure frontend environment variables
+
+Create a `.env` file in the project root:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+### 4. Start the frontend
 
 ```bash
 npm run dev
 ```
 
----
+### 5. Install backend dependencies
+
+Open another terminal:
+
+```bash
+cd backend
+npm install
+```
+
+### 6. Configure backend environment variables
+
+Create a `.env` file inside the `backend` directory:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+CLIENT_URL=http://localhost:5173
+```
+
+Replace the placeholder values with your own configuration. Never commit actual credentials or `.env` files to GitHub.
+
+### 7. Start the backend
+
+```bash
+npm start
+```
+
+The frontend will run on the Vite development server, and the backend will run on port 5000.
+
+## Deployment
+
+The application is deployed using:
+
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database:** MongoDB Atlas
 
 ## Future Improvements
 
-This is the frontend version of the project. Planned improvements include:
-
-- Backend integration with Node.js & Express
-- MongoDB database
-- User authentication
-- Cloud data synchronization
-- Profile management
-- Dark/Light theme support
-
----
-
-## What I Learned
-
-Building this project helped me gain hands-on experience with:
-
-- Context API and useReducer for state management
-- Creating reusable and modular React components
-- Custom hooks and utility functions
-- Separating business logic from presentation logic
-- Responsive UI development with Tailwind CSS
-- Managing application state with Local Storage
-- Data validation and import/export functionality
-
----
+- Improved UI and user experience.
+- Additional financial analytics.
+- Enhanced reporting and visualization.
 
 ## Author
 
 **Arman Ansari**
 
-If you have any suggestions or feedback, feel free to connect with me on LinkedIn or explore the project on GitHub.
+GitHub: https://github.com/Arman2602
+
